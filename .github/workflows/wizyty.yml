@@ -3,12 +3,8 @@ name: Wizyty Cohesion
 on:
   schedule:
     # cron GitHuba bywa martwy; to tylko zapas, realnie budzi cron-job.org
-    - cron: "*/7 5-21 * * *"
+    - cron: "*/5 5-21 * * *"
   workflow_dispatch:
-
-concurrency:
-  group: wizyty
-  cancel-in-progress: false
 
 jobs:
   wizyty:
