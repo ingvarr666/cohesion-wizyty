@@ -405,9 +405,17 @@ def run_interval_batch():
         geo_txt = " | Geo(proxy): " + ", ".join(f"{k}={v}" for k, v in sorted(geo_used.items()))
     log_msg = (
         f"[{now_str}] Paczka: {successful_visits} odsłon | "
-        f"Pingi GA ({USER_GA_ID}): {ga_pings} ({mode_label}){geo_txt} | "
-        f"ŁĄCZNIE DZISIAJ: {stats['dzisiejsze_wejscia']} / {DAILY_GOAL} wejść ({stats['dzisiejsze_pingi_ga']} pingów GA)\n"
+        f"Pingi GA ({USER_GA_ID}): {ga_pings} ({mode_label}){geo_txt}"
     )
+    if CI:
+        # w Actions licznik dzienny startuje od zera przy każdym uruchomieniu,
+        # więc limit 2000 realizuje harmonogram, a nie ten licznik
+        log_msg += "\n"
+    else:
+        log_msg += (
+            f" | ŁĄCZNIE DZISIAJ: {stats['dzisiejsze_wejscia']} / {DAILY_GOAL} wejść "
+            f"({stats['dzisiejsze_pingi_ga']} pingów GA)\n"
+        )
     print(log_msg, end="", flush=True)
 
     with open(LOG_FILE, "a", encoding="utf-8") as f:
