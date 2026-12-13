@@ -3,7 +3,7 @@ name: Wizyty Cohesion
 on:
   schedule:
     # cron GitHuba bywa martwy; to tylko zapas, realnie budzi cron-job.org
-    - cron: "*/5 5-21 * * *"
+    - cron: "*/7 5-21 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   wizyty:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 

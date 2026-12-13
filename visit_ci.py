@@ -114,7 +114,7 @@ PROXY_FILE = os.path.join(BASE_DIR, "proxies_geo.txt")
 # W Actions kraj realizujemy przez lokalne instancje Tora (ExitNodes po kraju).
 # Włączane zmienną TOR_GEO=1 ustawianą w workflow; lokalnie domyślnie wyłączone.
 TOR_GEO = os.getenv("TOR_GEO") == "1"
-GEO_SHARE = float(os.getenv("GEO_SHARE", "0.7" if TOR_GEO else "0.0"))
+GEO_SHARE = float(os.getenv("GEO_SHARE", "0.5" if TOR_GEO else "0.0"))
 TOR_ENDPOINTS = {
     "IT": "socks5://127.0.0.1:9061",
     "ES": "socks5://127.0.0.1:9063",
