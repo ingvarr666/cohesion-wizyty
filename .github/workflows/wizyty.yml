@@ -13,7 +13,7 @@ concurrency:
 jobs:
   wizyty:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -33,18 +33,18 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Tor (wyjscia IT, ES, FI)
+      - name: Tor (wyjscia IT, ES, FI, PL, CY, GR, FR, DE, PT, NL)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq tor
-          for pair in it:9061 es:9063 fi:9065; do
+          for pair in it:9061 es:9063 fi:9065 pl:9067 cy:9069 gr:9071 fr:9073 de:9075 pt:9077 nl:9079; do
             cc="${pair%%:*}"
             port="${pair##*:}"
             mkdir -p "/tmp/tor-$cc"
             printf 'SocksPort %s\nDataDirectory /tmp/tor-%s\nExitNodes {%s}\nStrictNodes 1\n' "$port" "$cc" "$cc" > "/tmp/torrc-$cc"
             nohup tor -f "/tmp/torrc-$cc" > "/tmp/tor-$cc/log" 2>&1 &
           done
-          for port in 9061 9063 9065; do
+          for port in 9061 9063 9065 9067 9069 9071 9073 9075 9077 9079; do
             for i in $(seq 1 45); do
               if curl -s -m 3 --socks5-hostname "127.0.0.1:$port" https://api.ipify.org > /dev/null; then
                 echo "wyjscie $port gotowe"

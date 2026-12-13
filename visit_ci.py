@@ -61,6 +61,41 @@ USER_PROFILES = [
         "lang": "es-ES",
         "mobile": True,
         "platform": "Android"
+    },
+    {
+        "ua": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.6312.99 Mobile Safari/537.36",
+        "vp": {"width": 393, "height": 873},
+        "lang": "el-GR",
+        "mobile": True,
+        "platform": "Android"
+    },
+    {
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.6312.105 Safari/537.36",
+        "vp": {"width": 1600, "height": 900},
+        "lang": "fr-FR",
+        "mobile": False,
+        "platform": "Windows"
+    },
+    {
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.60 Safari/537.36",
+        "vp": {"width": 1366, "height": 768},
+        "lang": "de-DE",
+        "mobile": False,
+        "platform": "Windows"
+    },
+    {
+        "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.78 Safari/537.36",
+        "vp": {"width": 1512, "height": 982},
+        "lang": "pt-PT",
+        "mobile": False,
+        "platform": "macOS"
+    },
+    {
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.6312.108 Safari/537.36",
+        "vp": {"width": 1920, "height": 1080},
+        "lang": "nl-NL",
+        "mobile": False,
+        "platform": "Windows"
     }
 ]
 
@@ -84,6 +119,19 @@ TOR_ENDPOINTS = {
     "IT": "socks5://127.0.0.1:9061",
     "ES": "socks5://127.0.0.1:9063",
     "FI": "socks5://127.0.0.1:9065",
+    "PL": "socks5://127.0.0.1:9067",
+    "CY": "socks5://127.0.0.1:9069",
+    "GR": "socks5://127.0.0.1:9071",
+    "FR": "socks5://127.0.0.1:9073",
+    "DE": "socks5://127.0.0.1:9075",
+    "PT": "socks5://127.0.0.1:9077",
+    "NL": "socks5://127.0.0.1:9079",
+}
+
+# kraje projektu (PL, IT, ES, FI, CY, GR) dostają większą wagę niż reszta Europy
+GEO_WEIGHTS = {
+    "IT": 3, "PL": 3, "ES": 2, "FI": 2, "CY": 2, "GR": 2,
+    "FR": 1, "DE": 1, "PT": 1, "NL": 1,
 }
 
 # kraj -> (indeks profilu UA, preferowana strona językowa)
@@ -91,6 +139,13 @@ GEO_HINT = {
     "IT": (2, "/it/"),
     "ES": (3, "/es/"),
     "FI": (1, None),
+    "PL": (0, "/pl/"),
+    "CY": (4, None),
+    "GR": (4, None),
+    "FR": (5, None),
+    "DE": (6, None),
+    "PT": (7, None),
+    "NL": (8, None),
 }
 
 
@@ -276,7 +331,11 @@ def run_interval_batch():
             # Wybór kraju: część wizyt przez proxy zagraniczne, z awaryjnym powrotem bez proxy
             attempts = []
             if geo_proxies and random.random() < GEO_SHARE:
-                geo_cc = random.choice(list(geo_proxies.keys()))
+                geo_cc = random.choices(
+                    list(geo_proxies.keys()),
+                    weights=[GEO_WEIGHTS.get(cc, 1) for cc in geo_proxies.keys()],
+                    k=1
+                )[0]
                 pool = list(geo_proxies[geo_cc])
                 random.shuffle(pool)
                 for hp in pool[:2]:
