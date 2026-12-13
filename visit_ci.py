@@ -75,7 +75,16 @@ REFERRERS = [
 
 # --- Ruch zagraniczny przez proxye (IT / ES / FI) ---
 PROXY_FILE = os.path.join(BASE_DIR, "proxies_geo.txt")
-GEO_SHARE = 0.0  # jaka część wizyt idzie przez proxy zagraniczne (0 = wszystko prosto)
+
+# W Actions kraj realizujemy przez lokalne instancje Tora (ExitNodes po kraju).
+# Włączane zmienną TOR_GEO=1 ustawianą w workflow; lokalnie domyślnie wyłączone.
+TOR_GEO = os.getenv("TOR_GEO") == "1"
+GEO_SHARE = float(os.getenv("GEO_SHARE", "0.7" if TOR_GEO else "0.0"))
+TOR_ENDPOINTS = {
+    "IT": "socks5://127.0.0.1:9061",
+    "ES": "socks5://127.0.0.1:9063",
+    "FI": "socks5://127.0.0.1:9065",
+}
 
 # kraj -> (indeks profilu UA, preferowana strona językowa)
 GEO_HINT = {
@@ -103,7 +112,9 @@ def load_geo_proxies():
 
 
 def proxy_to_playwright(hp):
-    """Zamienia 'host:port' albo 'user:pass@host:port' na dict dla Playwright."""
+    """Zamienia 'host:port', 'socks5://host:port' albo 'user:pass@host:port' na dict dla Playwright."""
+    if hp.startswith("socks"):
+        return {"server": hp}
     if "@" in hp:
         auth, hostport = hp.rsplit("@", 1)
         user, _, pwd = auth.partition(":")
@@ -112,18 +123,21 @@ def proxy_to_playwright(hp):
 
 
 def curl_proxy_arg(hp):
-    """Dla curl: 'host:port' -> http://host:port, 'user:pass@host:port' -> z danymi logowania."""
+    """Dla curl: 'host:port' -> http://host:port, 'user:pass@host:port' -> z danymi logowania, socks -> socks5."""
+    if hp.startswith("socks"):
+        return "--socks5-hostname", hp[len("socks5://"):]
     if "@" in hp:
         auth, hostport = hp.rsplit("@", 1)
-        return f"http://{auth}@{hostport}"
-    return f"http://{hp}"
+        return "--proxy", f"http://{auth}@{hostport}"
+    return "--proxy", f"http://{hp}"
 
 
 def probe_proxy(hp, timeout=4):
     """Szybki test, czy proxy w ogóle przepuszcza HTTPS (darmowe padają w kilka minut)."""
     try:
+        flag, value = curl_proxy_arg(hp)
         out = subprocess.run(
-            ["curl.exe", "-s", "-m", str(timeout), "--proxy", curl_proxy_arg(hp), "https://api.ipify.org"],
+            ["curl.exe", "-s", "-m", str(timeout), flag, value, "https://api.ipify.org"],
             capture_output=True, text=True, timeout=timeout + 3
         )
         return out.returncode == 0 and re.fullmatch(r"\d+\.\d+\.\d+\.\d+", (out.stdout or "").strip()) is not None
@@ -252,7 +266,10 @@ def run_interval_batch():
     ga_pings = 0
     geo_used = {}
 
-    geo_proxies = live_geo_proxies(load_geo_proxies())
+    if TOR_GEO:
+        geo_proxies = {cc: [url] for cc, url in TOR_ENDPOINTS.items()}
+    else:
+        geo_proxies = live_geo_proxies(load_geo_proxies())
 
     with sync_playwright() as p:
         for _ in range(batch_size):

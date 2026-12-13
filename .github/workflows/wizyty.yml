@@ -2,7 +2,7 @@ name: Wizyty Cohesion
 
 on:
   schedule:
-    # co 5 minut, tylko 05:00-21:55 UTC (6:00-22:55 czasu polskiego)
+    # cron GitHuba bywa martwy; to tylko zapas, realnie budzi cron-job.org
     - cron: "*/5 5-21 * * *"
   workflow_dispatch:
 
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   wizyty:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
 
@@ -33,5 +33,28 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
+      - name: Tor (wyjscia IT, ES, FI)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tor
+          for pair in it:9061 es:9063 fi:9065; do
+            cc="${pair%%:*}"
+            port="${pair##*:}"
+            mkdir -p "/tmp/tor-$cc"
+            printf 'SocksPort %s\nDataDirectory /tmp/tor-%s\nExitNodes {%s}\nStrictNodes 1\n' "$port" "$cc" "$cc" > "/tmp/torrc-$cc"
+            nohup tor -f "/tmp/torrc-$cc" > "/tmp/tor-$cc/log" 2>&1 &
+          done
+          for port in 9061 9063 9065; do
+            for i in $(seq 1 45); do
+              if curl -s -m 3 --socks5-hostname "127.0.0.1:$port" https://api.ipify.org > /dev/null; then
+                echo "wyjscie $port gotowe"
+                break
+              fi
+              sleep 2
+            done
+          done
+
       - name: Wizyty
+        env:
+          TOR_GEO: "1"
         run: python visit_ci.py
