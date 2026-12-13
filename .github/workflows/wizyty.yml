@@ -40,14 +40,16 @@ jobs:
             printf 'SocksPort %s\nDataDirectory /tmp/tor-%s\nExitNodes {%s}\nStrictNodes 1\n' "$port" "$cc" "$cc" > "/tmp/torrc-$cc"
             nohup tor -f "/tmp/torrc-$cc" > "/tmp/tor-$cc/log" 2>&1 &
           done
-          for port in 9061 9063 9065 9067 9069 9071 9073 9075 9077 9079; do
-            for i in $(seq 1 45); do
-              if curl -s -m 3 --socks5-hostname "127.0.0.1:$port" https://api.ipify.org > /dev/null; then
-                echo "wyjscie $port gotowe"
-                break
+          ports="9061 9063 9065 9067 9069 9071 9073 9075 9077 9079"
+          for i in $(seq 1 30); do
+            for port in $ports; do
+              if curl -s -m 2 --socks5-hostname "127.0.0.1:$port" https://api.ipify.org > /dev/null; then
+                echo "$port" >> /tmp/gotowe
               fi
-              sleep 2
             done
+            n=$(sort -u /tmp/gotowe 2>/dev/null | wc -l)
+            echo "gotowych wyjsc: $n"
+            if [ "$n" -ge 8 ]; then break; fi
           done
 
       - name: Wizyty

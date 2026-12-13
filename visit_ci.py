@@ -5,6 +5,7 @@ import json
 import random
 import urllib.request
 import subprocess
+import socket
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -213,7 +214,18 @@ def live_geo_proxies(geo_map):
 
 
 
-def load_stats():
+def ready_tor_endpoints():
+    """Zwraca tylko te wyjścia Tora, które już nasłuchują (błyskawiczny test gniazda)."""
+    ready = {}
+    for cc, url in TOR_ENDPOINTS.items():
+        try:
+            host, port = url.replace("socks5://", "").split(":")
+            with socket.create_connection((host, int(port)), timeout=1.5):
+                ready[cc] = [url]
+        except OSError:
+            pass
+    return ready
+
     today_str = datetime.now().strftime("%Y-%m-%d")
     if os.path.exists(STATS_FILE):
         try:
@@ -322,7 +334,7 @@ def run_interval_batch():
     geo_used = {}
 
     if TOR_GEO:
-        geo_proxies = {cc: [url] for cc, url in TOR_ENDPOINTS.items()}
+        geo_proxies = ready_tor_endpoints()
     else:
         geo_proxies = live_geo_proxies(load_geo_proxies())
 
