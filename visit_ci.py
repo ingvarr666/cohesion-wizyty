@@ -226,6 +226,8 @@ def ready_tor_endpoints():
             pass
     return ready
 
+
+def load_stats():
     today_str = datetime.now().strftime("%Y-%m-%d")
     if os.path.exists(STATS_FILE):
         try:
